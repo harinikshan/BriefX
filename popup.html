@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BriefX</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+  <!-- Screen A: API key setup -->
+  <div id="screen-setup">
+    <div class="logo-row">
+      <img src="icons/icon48.png" width="28" height="28" alt="BriefX">
+      <span class="brand">BriefX</span>
+    </div>
+    <p class="tagline">30-word summaries, instantly.</p>
+
+    <label class="field-label" for="api-key-input">Your Gemini API Key</label>
+    <input type="password" id="api-key-input"
+           placeholder="AIzaSy…"
+           autocomplete="off" spellcheck="false">
+    <p id="setup-error" class="error-msg"></p>
+    <button id="save-key-btn">Save Key &amp; Start</button>
+    <p class="hint-text">
+      Get a key at
+      <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com</a>
+    </p>
+  </div>
+
+  <!-- Screen B: Main -->
+  <div id="screen-main" style="display:none">
+    <div class="logo-row">
+      <img src="icons/icon48.png" width="28" height="28" alt="BriefX">
+      <span class="brand">BriefX</span>
+    </div>
+    <p class="tagline">30-word summaries, instantly.</p>
+
+    <button id="brief-btn">
+      <span id="brief-btn-text">Brief This Page</span>
+      <span id="brief-btn-spinner" class="btn-spinner" style="display:none"></span>
+    </button>
+    <p id="popup-status" class="status-msg"></p>
+    <button id="change-key-btn" class="secondary-btn">Change API Key</button>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

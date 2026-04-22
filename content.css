@@ -1,0 +1,12 @@
+#briefx-host {
+  all: initial !important;
+  position: fixed !important;
+  bottom: 24px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 2147483647 !important;
+  pointer-events: auto !important;
+  width: 420px !important;
+  max-width: calc(100vw - 32px) !important;
+  display: block !important;
+}

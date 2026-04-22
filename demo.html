@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BriefX Demo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f4f1eb;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ── Fake Chrome toolbar ── */
+  .chrome-bar {
+    height: 52px;
+    background: #dee1e6;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 10px;
+    border-bottom: 1px solid #c4c7cc;
+  }
+  .chrome-dots { display: flex; gap: 6px; }
+  .chrome-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+  }
+  .dot-red   { background: #ff5f57; }
+  .dot-yellow{ background: #febc2e; }
+  .dot-green { background: #28c840; }
+  .chrome-url {
+    flex: 1;
+    background: #fff;
+    border-radius: 20px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    font-size: 13px;
+    color: #444;
+    gap: 6px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .url-lock { color: #1a73e8; font-size: 12px; }
+  .chrome-actions { display: flex; gap: 8px; align-items: center; }
+  .ext-icon {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: #FF6B35;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 900; font-size: 15px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.1s;
+  }
+  .ext-icon.clicked { transform: scale(0.88); }
+
+  /* ── Click ripple ── */
+  .click-ripple {
+    position: fixed;
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: rgba(255,107,53,0.35);
+    transform: scale(0);
+    pointer-events: none;
+    z-index: 9999;
+    animation: ripple 0.5s ease-out forwards;
+  }
+  @keyframes ripple {
+    to { transform: scale(2.5); opacity: 0; }
+  }
+
+  /* ── Article page ── */
+  .page {
+    max-width: 680px;
+    margin: 40px auto;
+    padding: 0 24px;
+  }
+  .article-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.12em; color: #FF6B35; margin-bottom: 12px;
+  }
+  .article-title {
+    font-size: 32px; font-weight: 800; line-height: 1.25;
+    color: #1a1a2e; margin-bottom: 16px;
+  }
+  .article-meta { font-size: 13px; color: #888; margin-bottom: 28px; }
+  .article-body { font-size: 17px; line-height: 1.8; color: #333; }
+  .article-body p { margin-bottom: 18px; }
+
+  /* ── Popup ── */
+  #popup {
+    position: fixed;
+    top: 56px; right: 16px;
+    width: 320px;
+    background: #0a0a0f;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16,1,0.3,1);
+  }
+  #popup.visible {
+    opacity: 1; transform: translateY(0) scale(1);
+  }
+  .popup-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .popup-brand {
+    font-size: 20px; font-weight: 800;
+    background: linear-gradient(135deg, #FF6B35, #FFB347);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .popup-tag { font-size: 12px; color: rgba(255,255,255,0.35); margin-bottom: 18px; }
+  .popup-btn {
+    width: 100%; padding: 13px;
+    background: linear-gradient(135deg, #FF6B35, #FF8C5A);
+    border: none; border-radius: 12px;
+    color: #fff; font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer;
+  }
+  .popup-btn-spinner {
+    width: 15px; height: 15px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .popup-status {
+    text-align: center; font-size: 12px;
+    color: rgba(255,255,255,0.4); margin-top: 10px; min-height: 16px;
+  }
+  .popup-status.success { color: #4ade80; }
+
+  /* ── Summary card ── */
+  #card-host {
+    position: fixed;
+    bottom: 28px; left: 50%;
+    transform: translateX(-50%);
+    width: 420px;
+    max-width: calc(100vw - 32px);
+    z-index: 2000;
+    pointer-events: none;
+    opacity: 0;
+  }
+  #card-host.visible { pointer-events: auto; }
+
+  .briefx-card {
+    background: rgba(10,10,15,0.96);
+    backdrop-filter: blur(20px) saturate(1.4);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 3px solid #FF6B35;
+    border-radius: 16px;
+    box-shadow: 0 24px 48px rgba(0,0,0,0.45), 0 8px 16px rgba(0,0,0,0.25);
+    padding: 18px 20px 16px;
+    color: #F7F9FC;
+    opacity: 0;
+    transform: translateY(24px) scale(0.97);
+    transition: opacity 0.4s cubic-bezier(0.16,1,0.3,1),
+                transform 0.4s cubic-bezier(0.16,1,0.3,1);
+  }
+  .briefx-card.visible { opacity: 1; transform: translateY(0) scale(1); }
+
+  /* Loading card */
+  .card-loading {
+    display: flex; align-items: center; gap: 12px; padding: 20px;
+  }
+  .card-spinner {
+    width: 20px; height: 20px;
+    border: 2px solid rgba(255,255,255,0.12);
+    border-top-color: #FF6B35;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  .card-loading-text { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.5); }
+
+  /* Summary card */
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .card-badge {
+    background: rgba(255,107,53,0.15); color: #FF6B35;
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.1em; padding: 3px 8px; border-radius: 20px;
+  }
+  .card-close {
+    background: none; border: none; cursor: pointer;
+    color: rgba(255,255,255,0.35); font-size: 18px; line-height: 1;
+    padding: 2px 4px; border-radius: 6px;
+  }
+  .card-summary {
+    font-size: 17px; font-weight: 700; line-height: 1.55;
+    color: #F7F9FC; margin-bottom: 14px;
+  }
+  .card-footer {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-domain {
+    font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; color: rgba(255,255,255,0.4);
+  }
+  .card-words { font-size: 11px; color: rgba(255,255,255,0.28); }
+</style>
+</head>
+<body>
+
+<!-- Chrome bar -->
+<div class="chrome-bar">
+  <div class="chrome-dots">
+    <div class="chrome-dot dot-red"></div>
+    <div class="chrome-dot dot-yellow"></div>
+    <div class="chrome-dot dot-green"></div>
+  </div>
+  <div class="chrome-url">
+    <span class="url-lock">🔒</span>
+    <span>techcrunch.com/2025/04/18/openai-raises-40b-at-300b-valuation</span>
+  </div>
+  <div class="chrome-actions">
+    <div class="ext-icon" id="ext-icon">B</div>
+  </div>
+</div>
+
+<!-- Article -->
+<div class="page">
+  <div class="article-label">Artificial Intelligence</div>
+  <div class="article-title">OpenAI Raises $40B at $300B Valuation in Largest Private Tech Round Ever</div>
+  <div class="article-meta">By Kyle Wiggers · April 18, 2025 · 4 min read</div>
+  <div class="article-body">
+    <p>OpenAI has closed a $40 billion funding round at a $300 billion post-money valuation, making it the largest private technology investment round in history. The round was led by SoftBank Group, which contributed $30 billion, with participation from existing investors including Microsoft and Tiger Global.</p>
+    <p>The funds will be used to accelerate AI research, expand compute infrastructure, and grow OpenAI's enterprise business. CEO Sam Altman called the investment a "vote of confidence" in the company's mission to develop artificial general intelligence safely.</p>
+    <p>The deal underscores the extraordinary pace of capital flowing into frontier AI development, as competition intensifies between OpenAI, Anthropic, Google DeepMind, and Meta AI. Analysts noted the valuation has more than doubled from last year's $157 billion figure.</p>
+  </div>
+</div>
+
+<!-- Popup -->
+<div id="popup">
+  <div class="popup-logo">
+    <div class="ext-icon" style="width:28px;height:28px;font-size:14px;">B</div>
+    <span class="popup-brand">BriefX</span>
+  </div>
+  <div class="popup-tag">30-word summaries, instantly.</div>
+  <button class="popup-btn" id="popup-btn">
+    <span id="btn-text">Brief This Page</span>
+    <div class="popup-btn-spinner" id="btn-spinner"></div>
+  </button>
+  <div class="popup-status" id="popup-status"></div>
+</div>
+
+<!-- Card -->
+<div id="card-host">
+  <!-- Loading state -->
+  <div class="briefx-card" id="card-loading">
+    <div class="card-loading">
+      <div class="card-spinner"></div>
+      <span class="card-loading-text">Briefing…</span>
+    </div>
+  </div>
+  <!-- Summary state (hidden initially) -->
+  <div class="briefx-card" id="card-summary" style="display:none">
+    <div class="card-header">
+      <span class="card-badge">≤ 30 words</span>
+      <button class="card-close">×</button>
+    </div>
+    <p class="card-summary">OpenAI raises $40B at a record $300B valuation — the largest-ever private tech round — led by SoftBank to fuel AGI research and infrastructure.</p>
+    <div class="card-footer">
+      <span class="card-domain">techcrunch.com</span>
+      <span class="card-words">27 words</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const extIcon    = document.getElementById("ext-icon");
+  const popup      = document.getElementById("popup");
+  const popupBtn   = document.getElementById("popup-btn");
+  const btnText    = document.getElementById("btn-text");
+  const btnSpinner = document.getElementById("btn-spinner");
+  const popupStatus= document.getElementById("popup-status");
+  const cardHost   = document.getElementById("card-host");
+  const cardLoading= document.getElementById("card-loading");
+  const cardSummary= document.getElementById("card-summary");
+
+  function spawnRipple(x, y) {
+    const r = document.createElement("div");
+    r.className = "click-ripple";
+    r.style.left = (x - 20) + "px";
+    r.style.top  = (y - 20) + "px";
+    document.body.appendChild(r);
+    setTimeout(() => r.remove(), 600);
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  async function runDemo() {
+    await sleep(1800);
+
+    // 1. Click extension icon
+    const rect = extIcon.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top  + rect.height / 2;
+    spawnRipple(cx, cy);
+    extIcon.classList.add("clicked");
+    await sleep(150);
+    extIcon.classList.remove("clicked");
+
+    // 2. Show popup
+    popup.classList.add("visible");
+    await sleep(1200);
+
+    // 3. Click "Brief This Page"
+    spawnRipple(
+      popup.getBoundingClientRect().left + 160,
+      popup.getBoundingClientRect().top + 105
+    );
+    btnText.style.display = "none";
+    btnSpinner.style.display = "block";
+    popupStatus.textContent  = "Briefing…";
+    await sleep(600);
+
+    // 4. Show loading card
+    cardHost.style.opacity = "1";
+    cardHost.classList.add("visible");
+    cardLoading.classList.add("visible");
+    await sleep(1800);
+
+    // 5. Swap to summary card
+    cardLoading.classList.remove("visible");
+    await sleep(350);
+    cardLoading.style.display = "none";
+    cardSummary.style.display = "block";
+    await sleep(50);
+    cardSummary.classList.add("visible");
+
+    // 6. Update popup
+    btnText.style.display = "inline";
+    btnSpinner.style.display = "none";
+    popupStatus.textContent = "Done! Check the page.";
+    popupStatus.classList.add("success");
+    await sleep(1400);
+
+    // 7. Close popup
+    popup.classList.remove("visible");
+  }
+
+  runDemo();
+</script>
+</body>
+</html>
