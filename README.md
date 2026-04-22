@@ -8,7 +8,7 @@ Click the extension icon on any article or page → get an instant punchy brief.
 
 ## Demo
 
-![BriefX Demo](https://youtu.be/pnnbUPTJjoQ)
+[![BriefX Demo](https://youtu.be/pnnbUPTJjoQ)](https://youtu.be/pnnbUPTJjoQ)
 
 ---
 
